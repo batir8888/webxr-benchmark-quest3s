@@ -19,9 +19,9 @@
 
 ### 2. Собрать Unity WebXR билд
 1. Открой `project/unity-benchmark/` в **Unity 6000.6.8f1** (подтянутся `com.de-panther.webxr 0.25.0` и `glTFast`).
-2. В `Edit → Project Settings → XR Plug-in Management` (вкладка **WebGL**) включи **WebXR Export** и **Initialize XR on Startup**. Текущие проверочные WebGL-файлы позволяют запустить профиль без гарнитуры и проверить CSV, но WebXR Export в них не инициализируется. Для замеров в Quest нужен новый билд с этими настройками.
+2. В `Edit → Project Settings → XR Plug-in Management` (вкладка **WebGL**) включи **WebXR Export** и **Initialize XR on Startup**.
 3. В верхнем меню Unity выбери `Benchmark → Build WebGL (Quest 3S)`. Команда собирает существующую сцену `Assets/Scenes/Benchmark.unity` с шаблоном `WebXRBenchmark` в `project/unity-build/`. Для запуска редактора в пакетном режиме: `-batchmode -quit -buildTarget WebGL -executeMethod WebXRBenchmark.Editor.BenchmarkProjectSetup.BuildWebGL` (с `-projectPath project/unity-benchmark`).
-4. Проверь в HTML кнопки входа в VR и экспорта CSV, затем закоммить свежий билд. GitHub Pages публикует его после пуша в `main`. Для уже сохранённой gzip-сборки workflow распаковывает файлы в артефакте публикации, поскольку Pages не подставляет нужные заголовки для `.gz`. Локальный HTTPS-сервер продолжает обслуживать этот билд с заголовками gzip. Для T0 не смешивай замеры с Pages и локального сервера: доставка файлов различается.
+4. Команда сборки также применяет адаптер WebXR Export 0.25 для цикла кадров Unity 6000.6. Проверь в HTML кнопки входа в VR и экспорта CSV, затем закоммить свежий билд. GitHub Pages публикует его после пуша в `main`. Для уже сохранённой gzip-сборки workflow распаковывает файлы в артефакте публикации, поскольку Pages не подставляет нужные заголовки для `.gz`. Локальный HTTPS-сервер продолжает обслуживать этот билд с заголовками gzip. Для T0 не смешивай замеры с Pages и локального сервера: доставка файлов различается.
 
 ### 3. Запустить локальный HTTPS-сервер
 ```powershell

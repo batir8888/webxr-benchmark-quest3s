@@ -22,7 +22,7 @@ namespace WebXRBenchmark.Editor
                 throw new BuildFailedException("Switch to WebGL before building (or pass -buildTarget WebGL).");
             var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.WebGL);
             if (xr == null || !xr.InitManagerOnStart || xr.Manager == null ||
-                !xr.Manager.activeLoaders.Any(loader => loader is WebXR.WebXRLoader))
+                !xr.Manager.activeLoaders.Any(loader => loader != null && loader.GetType().FullName == "WebXR.WebXRLoader"))
                 throw new BuildFailedException("On the WebGL tab of XR Plug-in Management, enable WebXR Export and Initialize XR on Startup.");
 
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -31,7 +31,7 @@ namespace WebXRBenchmark.Editor
             // The project can be opened from a clean clone without generated GLB .meta files.
             // Resolve the current import GUIDs before building, without regenerating the scene.
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            var controller = UnityEngine.Object.FindFirstObjectByType<BenchmarkController>();
+            var controller = UnityEngine.Object.FindAnyObjectByType<BenchmarkController>();
             if (controller == null)
                 throw new BuildFailedException("BenchmarkController is missing from " + ScenePath);
 
@@ -64,9 +64,34 @@ namespace WebXRBenchmark.Editor
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException("WebGL build failed: " + report.summary.result);
+            PatchWebXRMainLoop(Path.Combine(output, "Build"));
             var index = File.ReadAllText(Path.Combine(output, "index.html"));
             if (!index.Contains("id=\"btnVR\"") || !index.Contains("id=\"btnCsv\""))
                 throw new BuildFailedException("The generated page is missing the WebXR Benchmark template.");
+        }
+
+        // WebXR Export 0.25 expects Browser.mainLoop. Unity 6000.6 emits MainLoop separately.
+        private static void PatchWebXRMainLoop(string buildDir)
+        {
+            foreach (var path in Directory.GetFiles(buildDir, "*.framework.js"))
+            {
+                var framework = File.ReadAllText(path);
+                if (!framework.Contains("var MainLoop="))
+                    continue;
+
+                var patched = System.Text.RegularExpressions.Regex.Replace(framework,
+                    @"(GetBrowserObject\s*=\s*function\s*\(\)\s*\{)\s*return Browser;\s*\}",
+                    "$1\n" + @"  if (typeof Browser !== 'undefined' && Browser.mainLoop) return Browser;
+  if (typeof MainLoop === 'undefined') throw new Error('WebXR: no Emscripten main loop');
+  return {
+    mainLoop: MainLoop,
+    get requestAnimationFrame() { return MainLoop.requestAnimationFrame; },
+    set requestAnimationFrame(fn) { MainLoop.requestAnimationFrame = fn; }
+  };
+}");
+                if (patched != framework)
+                    File.WriteAllText(path, patched);
+            }
         }
     }
 }
