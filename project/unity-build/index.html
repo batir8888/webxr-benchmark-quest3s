@@ -1,150 +1,200 @@
 <!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | unity-benchmark</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-  </head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <div id="unity-fullscreen-container">
-        <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
-        <div id="unity-loading-container">
-          <div id="unity-loading-bar">
-            <div id="unity-logo"></div>
-            <div id="unity-progress-bar-empty">
-              <div id="unity-progress-bar-full"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">unity-benchmark</div>
-      </div>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unity WebXR Benchmark — Meta Quest 3S</title>
+  <script src="../shared/telemetry.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; }
+    #unity-canvas { width: 100vw; height: 100vh; display: block; background: #0f172a; }
+    #hud {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
+      border-radius: 12px; padding: 16px 20px; width: 340px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    #hud h1 { font-size: 16px; margin: 0 0 10px; color: #38bdf8; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    select, input { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; }
+    button {
+      width: 100%; padding: 9px 12px; margin-top: 6px; border: none; border-radius: 8px;
+      font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    #btnStart { background: #2563eb; color: #fff; }
+    #btnVR { background: #059669; color: #fff; }
+    #btnCsv, #btnStartupCsv { background: #334155; color: #e2e8f0; }
+    #status { margin-top: 10px; font-size: 12px; color: #94a3b8; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <h1>Unity WebXR Benchmark (Quest 3S)</h1>
+    <div class="row">
+      <label for="selProfile">Профиль:</label>
+      <select id="selProfile">
+        <option value="T0">T0 — Startup &amp; Delivery</option>
+        <option value="T1" selected>T1 — Baseline (100 obj)</option>
+        <option value="T2">T2 — CPU Stress (800 obj)</option>
+        <option value="T3">T3 — GPU Stress (240K tris, PBR)</option>
+        <option value="T4">T4 — Breaking-Point Ramp</option>
+      </select>
     </div>
-    <script>
-      let canvas = document.querySelector("#unity-canvas");
-      let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
+    <div class="row">
+      <label for="inpPair">Пара (Pair ID):</label>
+      <input id="inpPair" type="number" min="1" max="10" value="1" style="width: 64px;" />
+    </div>
+    <div class="row">
+      <label for="selHz">Частота (Hz):</label>
+      <select id="selHz">
+        <option value="72" selected>72 Гц (13.89 мс)</option>
+        <option value="90">90 Гц (11.11 мс)</option>
+      </select>
+    </div>
+    <button id="btnVR" disabled>Запустить профиль в VR</button>
+    <button id="btnStart" disabled>Запустить без VR (проверка)</button>
+    <button id="btnStartupCsv">Скачать CSV запуска (T0)</button>
+    <button id="btnCsv" disabled>Скачать CSV последнего прогона</button>
+    <div id="status">Загрузка Unity WebGL...</div>
+  </div>
 
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
+  <canvas id="unity-canvas"></canvas>
+
+  <script src="Build/unity-build.loader.js"></script>
+  <script>
+    const tel = window.WebXRBenchmarkTelemetry;
+    tel.engine = 'unity';
+
+    const ui = {
+      hud: document.getElementById('hud'),
+      selProfile: document.getElementById('selProfile'),
+      inpPair: document.getElementById('inpPair'),
+      selHz: document.getElementById('selHz'),
+      btnVR: document.getElementById('btnVR'),
+      btnStart: document.getElementById('btnStart'),
+      btnCsv: document.getElementById('btnCsv'),
+      btnStartupCsv: document.getElementById('btnStartupCsv'),
+      status: document.getElementById('status')
+    };
+
+    let unityInstance = null;
+    let vrSession = null;
+    let interrupted = false;
+
+    tel.onStateChange = (st) => {
+      ui.status.textContent = `Профиль ${tel.profileId} | Статус: ${st}`;
+    };
+    tel.onComplete = (summary) => {
+      if (interrupted) {
+        ui.status.textContent = 'Прогон прерван выходом из VR. CSV не сохранён.';
+        return;
       }
+      ui.btnCsv.disabled = false;
+      ui.status.textContent =
+        `Готово (${summary.profileId})!\nAvg FPS: ${summary.avgFps} | P95: ${summary.p95DtMs} ms | P99: ${summary.p99DtMs} ms\n1% Low: ${summary.onePercentLowFps} FPS | Miss: ${summary.budgetMissPct}%`;
+      tel.downloadCSV();
+    };
 
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/unity-build.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/unity-build.data.gz",
-        frameworkUrl: buildUrl + "/unity-build.framework.js.gz",
-        codeUrl: buildUrl + "/unity-build.wasm.gz",
-        streamingAssetsUrl: "StreamingAssets",
-
-        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
-        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
-        // explicitly point to the element tree root that is displayed in fullscreen mode.
-        fullscreenElementID: "unity-fullscreen-container",
-
-        companyName: "DefaultCompany",
-        productName: "unity-benchmark",
-        productVersion: "1.0",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
+    createUnityInstance(document.querySelector('#unity-canvas'), {
+      dataUrl: 'Build/unity-build.data.gz',
+      frameworkUrl: 'Build/unity-build.framework.js.gz',
+      codeUrl: 'Build/unity-build.wasm.gz',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: 'RTU_MIREA',
+      productName: 'WebXRBenchmark',
+      productVersion: '1.0'
+    }, (progress) => {
+      ui.status.textContent = `Загрузка Unity WebGL: ${Math.round(progress * 100)}%`;
+    }).then((instance) => {
+      unityInstance = instance;
+      ui.btnStart.disabled = false;
+      ui.status.textContent = 'Unity WebGL готов. Проверка поддержки VR…';
+      const xr = navigator.xr;
+      if (typeof instance.Module?.WebXR?.toggleVR !== 'function') {
+        ui.status.textContent = 'Unity WebGL готов, но WebXR Export не подключён к сборке.';
+        return;
+      }
+      const showSupport = (supported) => {
+        ui.btnVR.disabled = !supported;
+        ui.status.textContent = supported
+          ? 'Unity WebGL готов. Выберите профиль и войдите в VR.'
+          : 'Unity WebGL готов. Для immersive VR откройте страницу в Meta Quest Browser.';
       };
+      if (xr) xr.isSessionSupported('immersive-vr').then(showSupport, () => showSupport(false));
+      else showSupport(false);
+    }).catch((err) => {
+      ui.status.textContent = 'Ошибка загрузки Unity: ' + err;
+    });
 
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
+    function selection() {
+      return {
+        profileId: ui.selProfile.value,
+        pairId: parseInt(ui.inpPair.value, 10) || 1,
+        targetHz: parseInt(ui.selHz.value, 10) || 72
+      };
+    }
 
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
+    function startProfile(args) {
+      interrupted = false;
+      ui.btnCsv.disabled = true;
+      unityInstance.SendMessage('BenchmarkController', 'StartProfileFromJS', JSON.stringify(args));
+    }
 
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
+    ui.btnVR.addEventListener('click', () => {
+      const webxr = unityInstance?.Module?.WebXR;
+      if (!webxr || webxr.xrSession?.isInSession) return;
+      const args = selection();
+      ui.btnVR.disabled = true;
+      ui.btnStart.disabled = true;
+      ui.status.textContent = 'Ожидание сессии VR…';
+      const deadline = performance.now() + 20000;
+      let scheduled = false;
+      const timer = setInterval(() => {
+        const session = webxr.xrSession;
+        if (!scheduled && session?.isInSession && session.isImmersive && !session.isAR && session.refSpace) {
+          scheduled = true;
+          const begin = (_time, frame) => {
+            if (performance.now() >= deadline || !session.isInSession) return;
+            if (!frame.getViewerPose(session.refSpace)) {
+              session.requestAnimationFrame(begin);
+              return;
+            }
+            clearInterval(timer);
+            vrSession = session;
+            ui.hud.style.display = 'none';
+            session.addEventListener('end', () => {
+              vrSession = null;
+              interrupted = tel.state === 'warmup' || tel.state === 'recording';
+              ui.hud.style.display = '';
+              ui.btnVR.disabled = false;
+              ui.btnStart.disabled = false;
+              if (interrupted) ui.status.textContent = 'Прогон прерван выходом из VR. CSV не сохранён.';
+            }, { once: true });
+            if (session.updateTargetFrameRate) session.updateTargetFrameRate(args.targetHz).catch(() => {});
+            startProfile(args);
+          };
+          session.requestAnimationFrame(begin);
+        }
+        if (performance.now() >= deadline) {
+          clearInterval(timer);
+          ui.btnVR.disabled = false;
+          ui.btnStart.disabled = false;
+          ui.status.textContent = 'Не удалось запустить VR. Проверьте разрешение и повторите.';
+        }
+      }, 100);
+      // Request the immersive session in the user gesture, before any async work.
+      webxr.toggleVR();
+    });
 
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
+    ui.btnStart.addEventListener('click', () => {
+      if (unityInstance && !vrSession) startProfile(selection());
+    });
 
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
-      } else {
-        // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "960px";
-        fullscreenContainer.style.height = "600px";
-      }
-
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        const loadingContainer = document.querySelector("#unity-loading-container");
-        const progressBarFull = document.querySelector("#unity-progress-bar-full");
-
-        createUnityInstance(canvas, config, (progress) => {
-          if (progress < 1) {
-            loadingContainer.style.display = "block";
-            progressBarFull.style.width = 100 * progress + "%";
-          } else {
-            loadingContainer.style.display = "none";
-          }
-        }).then((unityInstance) => {
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
-
-      document.body.appendChild(script);
-
-    </script>
-  </body>
+    ui.btnCsv.addEventListener('click', () => { if (!interrupted) tel.downloadCSV(); });
+    ui.btnStartupCsv.addEventListener('click', () => {
+      tel.pairId = parseInt(ui.inpPair.value, 10) || 1;
+      tel.downloadStartupCSV();
+    });
+  </script>
+</body>
 </html>

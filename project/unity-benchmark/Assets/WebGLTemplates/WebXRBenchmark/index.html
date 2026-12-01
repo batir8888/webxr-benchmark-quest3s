@@ -51,8 +51,8 @@
         <option value="90">90 Гц (11.11 мс)</option>
       </select>
     </div>
-    <button id="btnVR" disabled>Войти в VR (WebXR)</button>
-    <button id="btnStart" disabled>Запустить профиль</button>
+    <button id="btnVR" disabled>Запустить профиль в VR</button>
+    <button id="btnStart" disabled>Запустить без VR (проверка)</button>
     <button id="btnStartupCsv">Скачать CSV запуска (T0)</button>
     <button id="btnCsv" disabled>Скачать CSV последнего прогона</button>
     <div id="status">Загрузка Unity WebGL...</div>
@@ -78,11 +78,17 @@
     };
 
     let unityInstance = null;
+    let vrSession = null;
+    let interrupted = false;
 
     tel.onStateChange = (st) => {
       ui.status.textContent = `Профиль ${tel.profileId} | Статус: ${st}`;
     };
     tel.onComplete = (summary) => {
+      if (interrupted) {
+        ui.status.textContent = 'Прогон прерван выходом из VR. CSV не сохранён.';
+        return;
+      }
       ui.btnCsv.disabled = false;
       ui.status.textContent =
         `Готово (${summary.profileId})!\nAvg FPS: ${summary.avgFps} | P95: ${summary.p95DtMs} ms | P99: ${summary.p99DtMs} ms\n1% Low: ${summary.onePercentLowFps} FPS | Miss: ${summary.budgetMissPct}%`;
@@ -102,29 +108,89 @@
     }).then((instance) => {
       unityInstance = instance;
       ui.btnStart.disabled = false;
-      ui.btnVR.disabled = false;
-      ui.status.textContent = 'Unity WebGL готов. Выберите профиль и войдите в VR.';
+      ui.status.textContent = 'Unity WebGL готов. Проверка поддержки VR…';
+      const xr = navigator.xr;
+      if (typeof instance.Module?.WebXR?.toggleVR !== 'function') {
+        ui.status.textContent = 'Unity WebGL готов, но WebXR Export не подключён к сборке.';
+        return;
+      }
+      const showSupport = (supported) => {
+        ui.btnVR.disabled = !supported;
+        ui.status.textContent = supported
+          ? 'Unity WebGL готов. Выберите профиль и войдите в VR.'
+          : 'Unity WebGL готов. Для immersive VR откройте страницу в Meta Quest Browser.';
+      };
+      if (xr) xr.isSessionSupported('immersive-vr').then(showSupport, () => showSupport(false));
+      else showSupport(false);
     }).catch((err) => {
       ui.status.textContent = 'Ошибка загрузки Unity: ' + err;
     });
 
-    ui.btnVR.addEventListener('click', () => {
-      if (unityInstance && unityInstance.Module && unityInstance.Module.WebXR) {
-        unityInstance.Module.WebXR.toggleVR();
-      }
-    });
-
-    ui.btnStart.addEventListener('click', () => {
-      if (!unityInstance) return;
-      const payload = JSON.stringify({
+    function selection() {
+      return {
         profileId: ui.selProfile.value,
         pairId: parseInt(ui.inpPair.value, 10) || 1,
         targetHz: parseInt(ui.selHz.value, 10) || 72
-      });
-      unityInstance.SendMessage('BenchmarkController', 'StartProfileFromJS', payload);
+      };
+    }
+
+    function startProfile(args) {
+      interrupted = false;
+      ui.btnCsv.disabled = true;
+      unityInstance.SendMessage('BenchmarkController', 'StartProfileFromJS', JSON.stringify(args));
+    }
+
+    ui.btnVR.addEventListener('click', () => {
+      const webxr = unityInstance?.Module?.WebXR;
+      if (!webxr || webxr.xrSession?.isInSession) return;
+      const args = selection();
+      ui.btnVR.disabled = true;
+      ui.btnStart.disabled = true;
+      ui.status.textContent = 'Ожидание сессии VR…';
+      const deadline = performance.now() + 20000;
+      let scheduled = false;
+      const timer = setInterval(() => {
+        const session = webxr.xrSession;
+        if (!scheduled && session?.isInSession && session.isImmersive && !session.isAR && session.refSpace) {
+          scheduled = true;
+          const begin = (_time, frame) => {
+            if (performance.now() >= deadline || !session.isInSession) return;
+            if (!frame.getViewerPose(session.refSpace)) {
+              session.requestAnimationFrame(begin);
+              return;
+            }
+            clearInterval(timer);
+            vrSession = session;
+            ui.hud.style.display = 'none';
+            session.addEventListener('end', () => {
+              vrSession = null;
+              interrupted = tel.state === 'warmup' || tel.state === 'recording';
+              ui.hud.style.display = '';
+              ui.btnVR.disabled = false;
+              ui.btnStart.disabled = false;
+              if (interrupted) ui.status.textContent = 'Прогон прерван выходом из VR. CSV не сохранён.';
+            }, { once: true });
+            if (session.updateTargetFrameRate) session.updateTargetFrameRate(args.targetHz).catch(() => {});
+            startProfile(args);
+          };
+          session.requestAnimationFrame(begin);
+        }
+        if (performance.now() >= deadline) {
+          clearInterval(timer);
+          ui.btnVR.disabled = false;
+          ui.btnStart.disabled = false;
+          ui.status.textContent = 'Не удалось запустить VR. Проверьте разрешение и повторите.';
+        }
+      }, 100);
+      // Request the immersive session in the user gesture, before any async work.
+      webxr.toggleVR();
     });
 
-    ui.btnCsv.addEventListener('click', () => tel.downloadCSV());
+    ui.btnStart.addEventListener('click', () => {
+      if (unityInstance && !vrSession) startProfile(selection());
+    });
+
+    ui.btnCsv.addEventListener('click', () => { if (!interrupted) tel.downloadCSV(); });
     ui.btnStartupCsv.addEventListener('click', () => {
       tel.pairId = parseInt(ui.inpPair.value, 10) || 1;
       tel.downloadStartupCSV();

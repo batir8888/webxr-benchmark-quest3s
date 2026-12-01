@@ -20,10 +20,8 @@
 ### 2. Собрать Unity WebXR билд
 1. Открой `project/unity-benchmark/` в **Unity 6000.6.8f1** (подтянутся `com.de-panther.webxr 0.25.0` и `glTFast`).
 2. В `Edit → Project Settings → XR Plug-in Management` (вкладка **WebGL**) включи **WebXR Export**.
-3. В верхнем меню Unity нажми по очереди:
-   - `Benchmark → 1. Sync Shared GLB Assets`
-   - `Benchmark → 2. Create Benchmark Scene`
-   - `Benchmark → 3. Build WebGL (Quest 3S)` (билд сохранится в `project/unity-build/`).
+3. В верхнем меню Unity выбери `Benchmark → Build WebGL (Quest 3S)`. Команда собирает существующую сцену `Assets/Scenes/Benchmark.unity` с шаблоном `WebXRBenchmark` в `project/unity-build/`. Для запуска редактора в пакетном режиме: `-batchmode -quit -buildTarget WebGL -executeMethod WebXRBenchmark.Editor.BenchmarkProjectSetup.BuildWebGL` (с `-projectPath project/unity-benchmark`).
+4. Проверь в HTML кнопки входа в VR и экспорта CSV, затем закоммить свежий билд. GitHub Pages публикует его после пуша в `main`. Для уже сохранённой gzip-сборки workflow распаковывает файлы в артефакте публикации, поскольку Pages не подставляет нужные заголовки для `.gz`. Локальный HTTPS-сервер продолжает обслуживать этот билд с заголовками gzip. Для T0 не смешивай замеры с Pages и локального сервера: доставка файлов различается.
 
 ### 3. Запустить локальный HTTPS-сервер
 ```powershell
@@ -38,8 +36,9 @@ python project/server/serve_https.py 8443
 1. Установи на Quest 3S **OVR Metrics Tool** (включи запись CSV: FPS, GPU/CPU Util %, Stale Frames, GPU/CPU Level).
 2. Открой в **Meta Quest Browser** обе ссылки (прими самоподписанный сертификат).
 3. Закрепи гарнитуру неподвижно, заклей датчик приближения, заряд 40–90% без кабеля.
-4. Прогони `T0` (5 холодных + 5 тёплых загрузок), затем `T1`, `T2`, `T3`, `T4` по 5 пар AB/BA с паузами 2–3 мин.
-5. Сложи скачанные `bench_*.csv` и `startup_*.csv` в папку `project/results/`.
+4. Перед полной серией запусти по одному пробному T1 в immersive VR на каждом движке с одинаковым Pair ID и частотой. В Unity нажми «Запустить профиль в VR», не «Запустить без VR». Скачай оба CSV и проверь, что скрипт анализа читает оба файла.
+5. Прогони `T0` (5 холодных + 5 тёплых загрузок), затем `T1`, `T2`, `T3`, `T4` по 5 пар AB/BA с паузами 2–3 мин.
+6. Сложи скачанные `bench_*.csv` и `startup_*.csv` в папку `project/results/`.
 
 ### 5. Построить сводные таблицы и графики
 ```powershell
