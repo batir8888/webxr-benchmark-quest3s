@@ -1,10 +1,11 @@
 #if UNITY_EDITOR
-using System;
+using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
 using UnityEngine;
 using WebXRBenchmark;
 
@@ -19,7 +20,12 @@ namespace WebXRBenchmark.Editor
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
                 throw new BuildFailedException("Switch to WebGL before building (or pass -buildTarget WebGL).");
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.WebGL);
+            if (xr == null || !xr.InitManagerOnStart || xr.Manager == null ||
+                !xr.Manager.activeLoaders.Any(loader => loader is WebXR.WebXRLoader))
+                throw new BuildFailedException("On the WebGL tab of XR Plug-in Management, enable WebXR Export and Initialize XR on Startup.");
+
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
             // The project can be opened from a clean clone without generated GLB .meta files.

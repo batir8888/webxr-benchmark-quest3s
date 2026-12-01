@@ -110,16 +110,23 @@
       ui.btnStart.disabled = false;
       ui.status.textContent = 'Unity WebGL готов. Проверка поддержки VR…';
       const xr = navigator.xr;
-      if (typeof instance.Module?.WebXR?.toggleVR !== 'function') {
-        ui.status.textContent = 'Unity WebGL готов, но WebXR Export не подключён к сборке.';
-        return;
+      async function showSupport(supported) {
+        if (!supported) {
+          ui.status.textContent = 'Unity WebGL готов. Для immersive VR откройте страницу в Meta Quest Browser.';
+          return;
+        }
+        const webxr = instance.Module?.WebXR;
+        const deadline = performance.now() + 5000;
+        while (typeof webxr?.toggleVR === 'function' && !webxr.unityLoaded && performance.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (!webxr?.unityLoaded || typeof webxr.toggleVR !== 'function') {
+          ui.status.textContent = 'В этой сборке Unity не инициализировался WebXR Export. Нужна пересборка с XR Plug-in Management → WebGL → WebXR Export.';
+          return;
+        }
+        if (tel.state === 'idle') ui.status.textContent = 'Unity WebGL готов. Выберите профиль и запустите его в VR.';
+        ui.btnVR.disabled = false;
       }
-      const showSupport = (supported) => {
-        ui.btnVR.disabled = !supported;
-        ui.status.textContent = supported
-          ? 'Unity WebGL готов. Выберите профиль и войдите в VR.'
-          : 'Unity WebGL готов. Для immersive VR откройте страницу в Meta Quest Browser.';
-      };
       if (xr) xr.isSessionSupported('immersive-vr').then(showSupport, () => showSupport(false));
       else showSupport(false);
     }).catch((err) => {
