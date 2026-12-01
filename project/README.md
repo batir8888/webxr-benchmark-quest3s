@@ -6,7 +6,7 @@
 - `ASSETS_SPEC.md` — ТЗ на 3D-модели (`lowpoly_unit.glb`, `highpoly_unit.glb`, опционально `arena_pavilion.glb`).
 - `shared/benchmark-config.json` — единый манифест профилей `T0–T4` и параметров паритета для Quest 3S (72 Гц).
 - `shared/telemetry.js` — единый сборщик метрик (`XRSession.requestAnimationFrame`, P95/P99, 1% Low FPS, CSV).
-- `shared/assets/` — общие `.glb`-модели (сейчас лежат процедурные заглушки на 384 и 2 400 треуг.).
+- `shared/assets/` — общие GLB-модели. Приборный контейнер содержит 380 треугольников, кольцевая турбина — 2 448. Исходники Blender, листы видов и отчёт проверки находятся в `modeling/`.
 - `aframe-benchmark/` — готовая реализация на A-Frame 1.7.0.
 - `unity-benchmark/` — проект Unity `6000.6.8f1` + De-Panther WebXR Export `0.25.0`.
 - `server/serve_https.py` — локальный HTTPS-сервер для запуска на Meta Quest 3S по Wi-Fi 6.
@@ -14,8 +14,8 @@
 
 ## Шаги до начала замеров на Meta Quest 3S
 
-### 1. (Опционально) Заменить заглушки своими моделями
-Сделай `lowpoly_unit.glb` и `highpoly_unit.glb` по `ASSETS_SPEC.md` и положи их в `project/shared/assets/`.
+### 1. Модели испытания
+Профили T0, T1, T2 и T4 загружают `lowpoly_unit.glb`. Профиль T3 использует `highpoly_unit.glb` с тремя встроенными PBR-картами 1024 × 1024. При редактировании моделей экспортируй новые версии в `project/shared/assets/` под теми же именами.
 
 ### 2. Собрать Unity WebXR билд
 1. Открой `project/unity-benchmark/` в **Unity 6000.6.8f1** (подтянутся `com.de-panther.webxr 0.25.0` и `glTFast`).
