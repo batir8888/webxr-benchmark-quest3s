@@ -1,0 +1,91 @@
+{
+  "benchmarkVersion": "1.0.0",
+  "targetDevice": "Meta Quest 3S",
+  "targetRefreshRateHz": 72,
+  "frameBudgetMs": 13.8889,
+  "parity": {
+    "framebufferScaleFactor": 1.0,
+    "fixedFoveation": 0.0,
+    "msaa": 4,
+    "shadowMapSize": 2048,
+    "colorSpace": "linear",
+    "cameraRigPosition": [0, 1.6, 0],
+    "arenaRadiusMeters": 6.5,
+    "arenaHeightMin": 0.6,
+    "arenaHeightMax": 3.4,
+    "raycastRateHz": 60
+  },
+  "protocol": {
+    "warmupSeconds": 15,
+    "recordSeconds": 60,
+    "pairsPerProfile": 5,
+    "cooldownSeconds": 150,
+    "thresholds": {
+      "budgetMissMultiplier": 1.15,
+      "severeStutterMultiplier": 1.5,
+      "gcSpikeMultiplier": 2.0
+    }
+  },
+  "profiles": {
+    "T0": {
+      "name": "Startup & Delivery",
+      "description": "Холодный и тёплый запуск базовой сцены (размер, TTFR, TTXR)",
+      "objectCount": 100,
+      "meshAsset": "../shared/assets/lowpoly_unit.glb",
+      "usePbrTextures": false,
+      "shadowsEnabled": false,
+      "transparentLayers": 0,
+      "raycastEnabled": false,
+      "rampMode": false
+    },
+    "T1": {
+      "name": "Baseline",
+      "description": "Базовый эталон: 100 объектов, ~38 тыс. треугольников, без теней",
+      "objectCount": 100,
+      "meshAsset": "../shared/assets/lowpoly_unit.glb",
+      "usePbrTextures": false,
+      "shadowsEnabled": false,
+      "transparentLayers": 0,
+      "raycastEnabled": true,
+      "rampMode": false
+    },
+    "T2": {
+      "name": "CPU / Draw-Call Stress",
+      "description": "800 динамических объектов + 60 raycast/с, простая геометрия",
+      "objectCount": 800,
+      "meshAsset": "../shared/assets/lowpoly_unit.glb",
+      "usePbrTextures": false,
+      "shadowsEnabled": false,
+      "transparentLayers": 0,
+      "raycastEnabled": true,
+      "rampMode": false
+    },
+    "T3": {
+      "name": "GPU / Shading Stress",
+      "description": "100 высокополигональных объектов (~240 тыс. треуг.), PBR 1024, тени 2048, 2 слоя прозрачности",
+      "objectCount": 100,
+      "meshAsset": "../shared/assets/highpoly_unit.glb",
+      "usePbrTextures": true,
+      "shadowsEnabled": true,
+      "transparentLayers": 2,
+      "raycastEnabled": true,
+      "rampMode": false
+    },
+    "T4": {
+      "name": "Breaking-Point Ramp",
+      "description": "Лестничный стресс-тест: старт 100 объектов, +50 каждые 5 с до 1200",
+      "objectCount": 100,
+      "meshAsset": "../shared/assets/lowpoly_unit.glb",
+      "usePbrTextures": false,
+      "shadowsEnabled": false,
+      "transparentLayers": 0,
+      "raycastEnabled": true,
+      "rampMode": true,
+      "rampStartObjects": 100,
+      "rampStepObjects": 50,
+      "rampStepSeconds": 5,
+      "rampMaxObjects": 1200,
+      "rampStopConsecutiveFailSteps": 2
+    }
+  }
+}

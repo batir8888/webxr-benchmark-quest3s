@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebXR Benchmark — Unity WebXR vs A-Frame (Meta Quest 3S)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      color: #f8fafc; padding: 24px;
+    }
+    .card {
+      max-width: 560px; width: 100%; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155; border-radius: 16px; padding: 32px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #60a5fa; }
+    p { margin: 0 0 24px; color: #94a3b8; font-size: 14px; line-height: 1.5; }
+    .btn {
+      display: block; width: 100%; padding: 16px 20px; margin-bottom: 14px;
+      border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 16px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .aframe { background: #ea580c; color: #fff; }
+    .unity { background: #2563eb; color: #fff; }
+    .meta { margin-top: 18px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>WebXR Benchmark (Meta Quest 3S)</h1>
+    <p>Сравнение производительности <strong>Unity WebXR</strong> и <strong>A-Frame</strong> в едином детерминированном сценарии (профили T0–T4, 72 Гц / 13.89 мс).</p>
+    <a class="btn aframe" href="./aframe-benchmark/">Запустить A-Frame Benchmark</a>
+    <a class="btn unity" href="./unity-build/">Запустить Unity WebXR Benchmark</a>
+    <div class="meta">РТУ МИРЭА · Курсовая работа · WebXR Device API</div>
+  </div>
+</body>
+</html>

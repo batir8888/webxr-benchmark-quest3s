@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-Frame WebXR Benchmark — Meta Quest 3S</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <script src="../shared/telemetry.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; }
+    #hud {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
+      border-radius: 12px; padding: 16px 20px; width: 340px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    #hud h1 { font-size: 16px; margin: 0 0 10px; color: #60a5fa; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+    select, input { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 4px 8px; }
+    button {
+      width: 100%; padding: 9px 12px; margin-top: 6px; border: none; border-radius: 8px;
+      font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    #btnStart { background: #2563eb; color: #fff; }
+    #btnStart:hover { background: #1d4ed8; }
+    #btnCsv, #btnStartupCsv { background: #334155; color: #e2e8f0; }
+    #status { margin-top: 10px; font-size: 12px; color: #94a3b8; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <h1>A-Frame WebXR Benchmark (Quest 3S)</h1>
+    <div class="row">
+      <label for="selProfile">Профиль:</label>
+      <select id="selProfile">
+        <option value="T0">T0 — Startup &amp; Delivery</option>
+        <option value="T1" selected>T1 — Baseline (100 obj)</option>
+        <option value="T2">T2 — CPU Stress (800 obj)</option>
+        <option value="T3">T3 — GPU Stress (240K tris, PBR)</option>
+        <option value="T4">T4 — Breaking-Point Ramp</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="inpPair">Пара (Pair ID):</label>
+      <input id="inpPair" type="number" min="1" max="10" value="1" style="width: 64px;" />
+    </div>
+    <div class="row">
+      <label for="selHz">Частота (Hz):</label>
+      <select id="selHz">
+        <option value="72" selected>72 Гц (13.89 мс)</option>
+        <option value="90">90 Гц (11.11 мс)</option>
+      </select>
+    </div>
+    <button id="btnStart">Запустить тест и войти в VR</button>
+    <button id="btnStartupCsv">Скачать CSV запуска (T0)</button>
+    <button id="btnCsv" disabled>Скачать CSV последнего прогона</button>
+    <div id="status">Загрузка benchmark-config.json...</div>
+  </div>
+
+  <a-scene
+    id="benchScene"
+    renderer="antialias: true; colorManagement: true; foveationLevel: 0; highRefreshRate: false; sortObjects: true;"
+    shadow="type: pcfsoft; autoUpdate: true;"
+    webxr="referenceSpaceType: local-floor;"
+    vr-mode-ui="enabled: true"
+  >
+    <a-assets id="assets"></a-assets>
+
+    <!-- Fixed Camera Rig matching Unity parity (0, 1.6, 0) -->
+    <a-entity id="cameraRig" position="0 0 0">
+      <a-camera id="mainCam" position="0 1.6 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
+    </a-entity>
+
+    <!-- Lighting -->
+    <a-entity id="ambientLight" light="type: ambient; color: #cbd5e1; intensity: 0.45"></a-entity>
+    <a-entity
+      id="dirLight"
+      light="type: directional; color: #ffffff; intensity: 1.1; castShadow: false; shadowMapWidth: 2048; shadowMapHeight: 2048; shadowCameraLeft: -10; shadowCameraRight: 10; shadowCameraTop: 10; shadowCameraBottom: -10;"
+      position="5 10 5"
+    ></a-entity>
+
+    <!-- Arena Floor -->
+    <a-cylinder
+      id="arenaFloor"
+      position="0 -0.05 0"
+      radius="10"
+      height="0.1"
+      color="#1e293b"
+      material="roughness: 0.85; metalness: 0.1"
+      shadow="receive: true"
+    ></a-cylinder>
+
+    <!-- Container for dynamic benchmark units & transparent overdraw layers -->
+    <a-entity id="unitsRoot"></a-entity>
+    <a-entity id="overdrawRoot"></a-entity>
+
+    <!-- Benchmark controller component -->
+    <a-entity id="benchController" webxr-benchmark-runner></a-entity>
+  </a-scene>
+
+  <script src="benchmark.js"></script>
+</body>
+</html>

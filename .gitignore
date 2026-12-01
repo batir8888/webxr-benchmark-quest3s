@@ -1,0 +1,27 @@
+# Unity generated folders
+project/unity-benchmark/Library/
+project/unity-benchmark/Temp/
+project/unity-benchmark/Obj/
+project/unity-benchmark/Build/
+project/unity-benchmark/Builds/
+project/unity-benchmark/Logs/
+project/unity-benchmark/UserSettings/
+project/unity-benchmark/MemoryCaptures/
+project/unity-benchmark/.vs/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+
+# Local HTTPS certs & Python cache
+project/server/cert.pem
+project/server/key.pem
+__pycache__/
+*.pyc
+.venv/
+
+# Office temp files
+~$*.docx
+.DS_Store
+Thumbs.db
