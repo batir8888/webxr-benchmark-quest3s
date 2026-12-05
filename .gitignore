@@ -25,3 +25,6 @@ __pycache__/
 ~$*.docx
 .DS_Store
 Thumbs.db
+
+# Local report files
+report/
